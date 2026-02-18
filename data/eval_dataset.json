@@ -1,0 +1,77 @@
+[
+  {
+    "question": "What is your return policy for clothing items?",
+    "reference_answer": "Clothing items can be returned within 30 days of delivery for a full refund. Items must be unworn, unwashed, with original tags attached.",
+    "required_facts": ["30 days", "unworn", "unwashed", "original tags", "full refund"]
+  },
+  {
+    "question": "How long does standard shipping take for domestic orders?",
+    "reference_answer": "Standard shipping takes 5-7 business days for domestic orders within the continental US.",
+    "required_facts": ["5-7 business days", "domestic", "continental US"]
+  },
+  {
+    "question": "Do you offer free shipping? If so, what's the minimum order value?",
+    "reference_answer": "Yes, we offer free standard shipping on all orders over $50 within the US.",
+    "required_facts": ["free shipping", "$50", "standard shipping", "US"]
+  },
+  {
+    "question": "How can I track my order?",
+    "reference_answer": "You can track your order by logging into your account and clicking 'Order History', or by using the tracking link sent to your email.",
+    "required_facts": ["Order History", "account", "tracking link", "email"]
+  },
+  {
+    "question": "What payment methods do you accept?",
+    "reference_answer": "We accept Visa, Mastercard, American Express, Discover, PayPal, and Apple Pay.",
+    "required_facts": ["Visa", "Mastercard", "American Express", "PayPal", "Apple Pay"]
+  },
+  {
+    "question": "Can I cancel my order after it's been placed?",
+    "reference_answer": "Orders can be cancelled within 2 hours of placement. After 2 hours, the order is processed and cannot be cancelled, but can be returned after delivery.",
+    "required_facts": ["2 hours", "after delivery", "can be returned"]
+  },
+  {
+    "question": "Do you ship internationally?",
+    "reference_answer": "Yes, we ship to over 50 countries. International shipping takes 10-15 business days and starts at $15.",
+    "required_facts": ["50 countries", "10-15 business days", "$15"]
+  },
+  {
+    "question": "What is your price matching policy?",
+    "reference_answer": "We match prices from authorized retailers within 7 days of purchase. Submit a claim with proof of lower price for a refund of the difference.",
+    "required_facts": ["7 days", "authorized retailers", "proof", "refund of difference"]
+  },
+  {
+    "question": "How do I reset my account password?",
+    "reference_answer": "Click 'Forgot Password' on the login page, enter your email address, and follow the reset link sent to your inbox within 5 minutes.",
+    "required_facts": ["Forgot Password", "email address", "reset link", "5 minutes"]
+  },
+  {
+    "question": "What is your warranty policy on electronics?",
+    "reference_answer": "Electronics come with a 1-year manufacturer warranty covering defects. Extended warranties up to 3 years are available for purchase.",
+    "required_facts": ["1-year", "manufacturer warranty", "defects", "3 years", "extended warranty"]
+  },
+  {
+    "question": "Can I exchange an item for a different size?",
+    "reference_answer": "Yes, exchanges are free within 30 days. Request an exchange through your account, ship the original item back, and we'll send the new size once received.",
+    "required_facts": ["free", "30 days", "ship back", "new size", "once received"]
+  },
+  {
+    "question": "Do you offer gift wrapping?",
+    "reference_answer": "Yes, gift wrapping is available for $5 per item. Select the gift wrap option during checkout and add a personalized message.",
+    "required_facts": ["$5 per item", "checkout", "personalized message"]
+  },
+  {
+    "question": "What happens if my package is lost or damaged during shipping?",
+    "reference_answer": "If your package is lost or damaged, contact support within 48 hours of expected delivery. We'll file a claim and send a replacement or issue a full refund.",
+    "required_facts": ["48 hours", "expected delivery", "replacement", "full refund"]
+  },
+  {
+    "question": "Are there any restocking fees for returns?",
+    "reference_answer": "No restocking fees for standard returns. However, opened electronics have a 15% restocking fee, and custom or personalized items cannot be returned.",
+    "required_facts": ["no restocking fees", "15%", "opened electronics", "custom items cannot be returned"]
+  },
+  {
+    "question": "How long do refunds take to process?",
+    "reference_answer": "Refunds are processed within 3-5 business days after we receive the returned item. The refund will appear in your account within 5-10 business days depending on your bank.",
+    "required_facts": ["3-5 business days", "after receiving", "5-10 business days", "depends on bank"]
+  }
+]

@@ -1,0 +1,46 @@
+ACCOUNT AND CUSTOMER SUPPORT
+
+Creating an Account
+Creating an account allows you to track orders, save addresses, and checkout faster. Simply click "Sign Up" in the top right corner and provide your email address and a secure password.
+
+Password Requirements
+Your password must be at least 8 characters long and include at least one uppercase letter, one lowercase letter, and one number.
+
+Resetting Your Password
+If you forget your password:
+1. Click "Forgot Password" on the login page
+2. Enter your email address associated with your account
+3. Check your inbox for a password reset link (it will arrive within 5 minutes)
+4. Click the link and create your new password
+5. The reset link expires after 24 hours for security
+
+If you don't receive the email, check your spam folder or request a new reset link.
+
+Managing Your Account
+Once logged in, you can:
+- Update your profile information and addresses
+- View order history and track current orders
+- Manage payment methods and save cards for faster checkout
+- Update email preferences and notification settings
+- View and print past invoices
+
+Order Cancellation
+Orders can be cancelled within 2 hours of placement by logging into your account and selecting "Cancel Order" from your Order History. After 2 hours, orders are processed and sent to our warehouse for fulfillment. At this point, the order cannot be cancelled, but you can return items after delivery according to our return policy.
+
+Contacting Customer Support
+Our customer support team is available:
+- Monday-Friday: 9 AM - 9 PM EST
+- Saturday-Sunday: 10 AM - 6 PM EST
+
+You can reach us via:
+- Live chat on our website
+- Email: support@example-store.com (response within 24 hours)
+- Phone: 1-800-SHOP-NOW
+
+For order-specific inquiries, please have your order number ready.
+
+Account Security
+We take your security seriously. Never share your password with anyone. If you suspect unauthorized access to your account, change your password immediately and contact our support team.
+
+Closing Your Account
+If you wish to close your account, contact customer support. Please note that closing your account will not cancel any pending orders, but you'll lose access to order history and saved information.
