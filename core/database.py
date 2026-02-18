@@ -68,7 +68,7 @@ class EvalResult(Base):
     faithfulness_score = Column(Float)
     relevance_score = Column(Float)
     completeness_score = Column(Float)
-    hallucination_detected = Column(Text)
+    hallucination_detected = Column(Integer)  # Changed from Text to Integer
 
     # Performance for this specific query
     latency = Column(Float)
@@ -178,19 +178,19 @@ class Database:
                 return
             
              
-            # Calculate averages
+            # Calculate averages with type safety
             run.total_queries = len(results)
-            run.avg_faithfulness = sum(r.faithfulness_score or 0 for r in results) / len(results)
-            run.avg_relevance = sum(r.relevance_score or 0 for r in results) / len(results)
-            run.avg_completeness = sum(r.completeness_score or 0 for r in results) / len(results)
+            run.avg_faithfulness = sum(float(r.faithfulness_score or 0) for r in results) / len(results)
+            run.avg_relevance = sum(float(r.relevance_score or 0) for r in results) / len(results)
+            run.avg_completeness = sum(float(r.completeness_score or 0) for r in results) / len(results)
 
             # Hallucination rate (percentage of answers with hallucinations)
-            hallucinations = sum(int(r.hallucination_detected) if r.hallucination_detected else 0 for r in results)
+            hallucinations = sum(int(r.hallucination_detected or 0) for r in results)
             run.hallucination_rate = (hallucinations / len(results)) * 100
 
             # Performance metrics
-            run.avg_latency = sum(r.latency or 0 for r in results) / len(results)
-            run.total_tokens = sum(r.tokens_used or 0 for r in results)
+            run.avg_latency = sum(float(r.latency or 0) for r in results) / len(results)
+            run.total_tokens = sum(int(r.tokens_used or 0) for r in results)
 
             session.commit()
         finally:

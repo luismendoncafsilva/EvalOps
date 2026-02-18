@@ -5,6 +5,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.documents import Document
 import time
 import json
+import re
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -22,6 +23,47 @@ class Evaluator:
             temperature: Temperature for evaluation (0.0 = deterministic) """
         
         self.llm_model = ChatOpenAI( model=llm_model, temperature=temperature )
+    
+    def _parse_json_response(self, response_text: str) -> Dict:
+        """
+        Safely parse JSON response from LLM, handling various formats.
+        
+        Args:
+            response_text: Raw response text from LLM
+            
+        Returns:
+            Dictionary with 'score' and 'reason' keys
+        """
+        try:
+            # Try direct JSON parsing first
+            result = json.loads(response_text.strip())
+            return result
+        except json.JSONDecodeError:
+            pass
+        
+        # Try to extract JSON from markdown code blocks
+        try:
+            json_match = re.search(r'```(?:json)?\s*(\{.*?\})\s*```', response_text, re.DOTALL)
+            if json_match:
+                result = json.loads(json_match.group(1))
+                return result
+        except (json.JSONDecodeError, AttributeError):
+            pass
+        
+        # Try to extract JSON object directly
+        try:
+            start_idx = response_text.find('{')
+            end_idx = response_text.rfind('}') + 1
+            if start_idx >= 0 and end_idx > start_idx:
+                json_str = response_text[start_idx:end_idx]
+                result = json.loads(json_str)
+                return result
+        except json.JSONDecodeError:
+            pass
+        
+        # If all parsing fails, raise an error with details
+        raise ValueError(f"Could not parse JSON from response: {response_text[:200]}")
+
 
     def evaluate_faithfulness(self, question: str, answer: str, context: str) -> Dict:
         """
@@ -66,16 +108,18 @@ class Evaluator:
         prompt = prompt_template.format(question=question, answer=answer, context=context)
         response = self.llm_model.invoke(prompt)
 
-        # Parse response (expecting JSON)
+        # Parse response with improved error handling
         try:
-            result = json.loads(response.content.strip())
+            result = self._parse_json_response(response.content.strip())
+            score = float(result.get("score", 0.0))
+            reason = result.get("reason", "")
             return {
-                "score": float(result["score"]),
-                "reason": result["reason"]
+                "score": score,
+                "reason": reason
             }
-        except:
-            #fallback if parsing fails
-            return { "score": 0.0, "reason": "Failed to parse LLM response for faithfulness evaluation." }
+        except Exception as e:
+            print(f"⚠️ Faithfulness parsing error: {str(e)}")
+            return { "score": 0.5, "reason": f"Evaluation error (defaulting to 0.5): {str(e)[:50]}" }
         
     def evaluate_relevance(self, question: str, context: str) -> Dict:
         """   
@@ -117,16 +161,18 @@ class Evaluator:
         prompt = prompt_template.format(question=question, context=context)
         response = self.llm_model.invoke(prompt)
         
-        # Parse response
-        import json
+        # Parse response with improved error handling
         try:
-            result = json.loads(response.content.strip())
+            result = self._parse_json_response(response.content.strip())
+            score = float(result.get("score", 0.5))
+            reason = result.get("reason", "")
             return {
-                "score": float(result["score"]),
-                "reason": result["reason"]
+                "score": score,
+                "reason": reason
             }
-        except:
-            return {"score": 0.5, "reason": "Failed to parse evaluation response"}
+        except Exception as e:
+            print(f"⚠️ Relevance parsing error: {str(e)}")
+            return {"score": 0.5, "reason": f"Evaluation error (defaulting to 0.5): {str(e)[:50]}"}
         
     def evaluate_completeness(self, question: str, answer: str, required_facts: List[str] = None) -> Dict:
         """
@@ -177,15 +223,18 @@ class Evaluator:
         )
         response = self.llm_model.invoke(prompt)
         
-        # Parse response
+        # Parse response with improved error handling
         try:
-            result = json.loads(response.content.strip())
+            result = self._parse_json_response(response.content.strip())
+            score = float(result.get("score", 0.5))
+            reason = result.get("reason", "")
             return {
-                "score": float(result["score"]),
-                "reason": result["reason"]
+                "score": score,
+                "reason": reason
             }
-        except:
-            return {"score": 0.5, "reason": "Failed to parse evaluation response"}
+        except Exception as e:
+            print(f"⚠️ Completeness parsing error: {str(e)}")
+            return {"score": 0.5, "reason": f"Evaluation error (defaulting to 0.5): {str(e)[:50]}"}
     
     def detect_hallucination(self, question: str, answer: str, context: str) -> Dict:
         """ Detect if the answer contains hallucinated information.
@@ -227,15 +276,18 @@ class Evaluator:
         prompt = prompt_template.format(question=question, answer=answer, context=context)
         response = self.llm_model.invoke(prompt)
         
-        # Parse response
+        # Parse response with improved error handling
         try:
-            result = json.loads(response.content.strip())
+            result = self._parse_json_response(response.content.strip())
+            detected = int(result.get("detected", 0))
+            reason = result.get("reason", "")
             return {
-                "detected": int(result["detected"]),
-                "reason": result["reason"]
+                "detected": detected,
+                "reason": reason
             }
-        except:
-            return {"detected": 0, "reason": "Failed to parse evaluation response"}
+        except Exception as e:
+            print(f"⚠️ Hallucination parsing error: {str(e)}")
+            return {"detected": 0, "reason": f"Evaluation error (defaulting to no hallucination): {str(e)[:50]}"}
         
     def evaluate_all(
         self,

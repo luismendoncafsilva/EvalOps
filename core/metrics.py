@@ -20,7 +20,9 @@ def calculate_average(values: List[float]) -> float:
     """
     if not values:
         return 0.0
-    return sum(values) / len(values)
+    # Convert all values to float for safety
+    numeric_values = [float(v or 0) for v in values]
+    return sum(numeric_values) / len(numeric_values)
 
 
 def calculate_aggregate_metrics(results: List[Dict]) -> Dict:
@@ -47,11 +49,11 @@ def calculate_aggregate_metrics(results: List[Dict]) -> Dict:
             "total_queries": 0
         }
     
-    # Extract scores
-    faithfulness_scores = [r.get('faithfulness_score', 0) for r in results]
-    relevance_scores = [r.get('relevance_score', 0) for r in results]
-    completeness_scores = [r.get('completeness_score', 0) for r in results]
-    hallucinations = [r.get('hallucination_detected', 0) for r in results]
+    # Extract scores with type safety
+    faithfulness_scores = [float(r.get('faithfulness_score', 0) or 0) for r in results]
+    relevance_scores = [float(r.get('relevance_score', 0) or 0) for r in results]
+    completeness_scores = [float(r.get('completeness_score', 0) or 0) for r in results]
+    hallucinations = [int(r.get('hallucination_detected', 0) or 0) for r in results]
     
     # Calculate averages
     avg_faithfulness = calculate_average(faithfulness_scores)
