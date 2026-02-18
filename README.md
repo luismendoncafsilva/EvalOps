@@ -57,7 +57,7 @@ EvalOps evaluates RAG systems on four critical dimensions:
 
 - Python 3.10+
 - OpenAI API key with billing enabled
-- 5-10 minutes setup time
+
 
 ### Installation
 
@@ -152,13 +152,6 @@ EvalOps/
    - **Green** = improvement (higher scores or lower hallucination)
    - **Red** = regression (lower scores or higher hallucination)
 
-## 🔑 Getting Your OpenAI API Key
-
-1. Go to [platform.openai.com/account/api-keys](https://platform.openai.com/account/api-keys)
-2. Sign in (create an account if needed)
-3. Click **Create new secret key**
-4. Copy the full key (starts with `sk-`)
-5. Paste into the Streamlit sidebar
 
 **Cost Estimate:** ~$0.01-$0.05 per question evaluated (depends on document size and model usage)
 
@@ -235,12 +228,12 @@ db.update_run_metrics(run.id)
 
 To use EvalOps in production:
 
-1. **Host on a server:** Deploy Streamlit to Heroku, AWS, or similar
-2. **Use your own data:** Replace sample dataset with your own Q&A pairs
-3. **Monitor continuously:** Set up regular evaluation runs
-4. **Alert on regressions:** Add webhooks to notify on metric drops
-5. **Scale evaluations:** Use batch processing for large datasets
-6. **Custom metrics:** Extend evaluator.py with your own evaluation criteria
+
+. **Use your own data:** Replace sample dataset with your own Q&A pairs
+. **Monitor continuously:** Set up regular evaluation runs
+. **Alert on regressions:** Add webhooks to notify on metric drops
+. **Scale evaluations:** Use batch processing for large datasets
+. **Custom metrics:** Extend evaluator.py with your own evaluation criteria
 
 ## 🤝 Contributing
 
@@ -257,22 +250,7 @@ Contributions welcome! Areas for improvement:
 
 MIT License - feel free to use in commercial projects
 
-## 📞 Support
-
-Having issues? Check:
-1. [GitHub Issues](https://github.com/yourusername/EvalOps/issues)
-2. [OpenAI API Docs](https://platform.openai.com/docs)
-3. [Streamlit Docs](https://docs.streamlit.io)
-
-## 🎓 Resources
-
-- [LLM Evaluation Best Practices](https://docs.anthropic.com/en/docs/build-a-bot/evaluating-outputs)
-- [RAG Evaluation Framework](https://arxiv.org/abs/2309.15217)
-- [LangChain Documentation](https://python.langchain.com)
-- [ChromaDB Vector Store](https://docs.trychroma.com)
 
 ---
-
-**Built with ❤️ for AI Engineers who care about quality**
 
 *Last Updated: February 2026*
