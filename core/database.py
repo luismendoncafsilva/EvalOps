@@ -185,7 +185,7 @@ class Database:
             run.avg_completeness = sum(r.completeness_score or 0 for r in results) / len(results)
 
             # Hallucination rate (percentage of answers with hallucinations)
-            hallucinations = sum(r.hallucination_detected or 0 for r in results)
+            hallucinations = sum(int(r.hallucination_detected) if r.hallucination_detected else 0 for r in results)
             run.hallucination_rate = (hallucinations / len(results)) * 100
 
             # Performance metrics

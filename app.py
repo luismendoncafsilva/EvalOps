@@ -2,10 +2,19 @@
 EvalOps - TrustCheck AI
 
 An evaluation and observability platform for LLM-based applications.
+Single-page dashboard combining Run Evaluation, View Results, and Compare Runs.
 """
 
 import os
+import json
+import time
 import streamlit as st
+from datetime import datetime
+
+from core.database import Database
+from core.rag import RAGPipeline
+from core.evaluator import Evaluator
+from core.metrics import calculate_aggregate_metrics, compare_runs
 
 # Page configuration
 st.set_page_config(
@@ -15,23 +24,25 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Sidebar - API Key Input
+# Initialize session state
+if "rag_pipeline" not in st.session_state:
+    st.session_state.rag_pipeline = None
+if "evaluator" not in st.session_state:
+    st.session_state.evaluator = None
+if "database" not in st.session_state:
+    st.session_state.database = None
+
+# Sidebar - API Key and Configuration
 with st.sidebar:
     st.markdown("### 🔑 OpenAI API Key")
     api_key = st.text_input("OPENAI_API_KEY", type="password", help="Enter your OpenAI API key")
     
-    # Save the API key to the environment variable
     if api_key:
         os.environ["OPENAI_API_KEY"] = api_key
         st.success("✅ API Key loaded")
     
-    # Clear button
-    if st.button('Clear', use_container_width=True):
-        st.rerun()
-    
     st.divider()
     
-    # Configuration info
     st.markdown("### ⚙️ System Configuration")
     st.caption("**Model**: GPT-4o-mini")
     st.caption("**Embedding**: text-embedding-3-small")
@@ -40,104 +51,341 @@ with st.sidebar:
     
     st.divider()
     
-    # About
     st.markdown("### 📚 About")
     st.markdown("""
-    **EvalOps - TrustCheck AI** is an evaluation platform for LLM applications.
+    **EvalOps - TrustCheck AI** evaluates LLM applications using LLM-as-Judge.
     
-    Built to answer: *"Can we trust this LLM system, and how do we know when it gets worse?"*
+    *"Can we trust this LLM system?"*
     """)
+
+# Main page
+st.title("📊 EvalOps - TrustCheck AI")
+st.subheader("Evaluation & Observability Dashboard")
+
+if not api_key:
+    st.warning("⚠️ Please enter your OpenAI API key in the sidebar to proceed.")
+    st.stop()
+
+# Load dataset
+@st.cache_resource
+def load_dataset():
+    with open("data/eval_dataset.json", "r") as f:
+        return json.load(f)
+
+try:
+    dataset = load_dataset()
+except Exception as e:
+    st.error(f"❌ Error loading dataset: {str(e)}")
+    st.stop()
+
+# Initialize core modules
+@st.cache_resource
+def init_modules():
+    db = Database()
+    evaluator = Evaluator()
+    rag = RAGPipeline()
+    return db, evaluator, rag
+
+try:
+    db, evaluator, rag = init_modules()
+except Exception as e:
+    st.error(f"❌ Error initializing modules: {str(e)}")
+    st.stop()
+
+# Create tabs
+tab1, tab2, tab3 = st.tabs(["🚀 Run Evaluation", "👀 View Results", "🔄 Compare Runs"])
+
+# ============================================================================
+# TAB 1: RUN EVALUATION
+# ============================================================================
+with tab1:
+    st.markdown("### 🚀 Run Evaluation")
+    st.markdown("Execute evaluations on your dataset and save results to the database.")
+    
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        run_name = st.text_input(
+            "Run Name",
+            value=f"Run {datetime.now().strftime('%Y-%m-%d %H:%M')}",
+            help="Give this evaluation run a descriptive name"
+        )
+    
+    with col2:
+        num_samples = st.number_input(
+            "Number of Questions",
+            min_value=1,
+            max_value=len(dataset),
+            value=min(3, len(dataset)),
+            help=f"Evaluate the first N questions (max: {len(dataset)})"
+        )
     
     st.divider()
     
-    st.markdown("Designed with :heart: for AI Engineers")
-
-# Main page content
-if not api_key:
-    st.warning("⚠️ Please enter your OpenAI API key in the sidebar to get started.")
-
-st.title("📊 EvalOps - TrustCheck AI")
-st.subheader("Evaluation & Observability for LLM Applications")
-
-st.markdown("""
-## Welcome to EvalOps!
-
-This platform helps you **systematically evaluate** and **monitor** your RAG (Retrieval-Augmented Generation) system.
-
-### 🎯 What This Does
-
-- **Run Evaluations**: Test your RAG system against a dataset of questions
-- **Measure Quality**: Get scores for faithfulness, relevance, completeness, and hallucination detection
-- **Track Over Time**: Compare runs to detect regressions
-- **Explainable Results**: Every score includes reasoning from LLM-as-Judge
-
-### 📋 Quick Start
-
-1. **Enter your OpenAI API key** in the sidebar (required)
-2. **📝 Run Eval** - Navigate to "Run Evaluation" to execute evaluations
-3. **👀 View Results** - See detailed results from past runs
-4. **🔄 Compare Runs** - Compare two runs side-by-side to detect regressions
-
-### 🛠️ Tech Stack
-
-- **RAG**: LangChain + ChromaDB (Hybrid Search: BM25 + Vector)
-- **LLM**: OpenAI GPT-4o-mini
-- **Evaluation**: LLM-as-Judge (4 metrics)
-- **Storage**: SQLite
-- **UI**: Streamlit
-
-### 🚀 Get Started
-
-""")
-
-if api_key:
-    st.success("✅ API Key detected! Use the sidebar to navigate between pages.")
-    st.info("💡 **Tip**: Start with 'Run Eval' to execute your first evaluation!")
-else:
-    st.error("❌ API Key required! Please enter it in the sidebar before proceeding.")
-
-st.divider()
-
-# Dataset info
-st.markdown("### 📊 Available Dataset")
-
-try:
-    import json
-    with open("data/eval_dataset.json", "r") as f:
-        dataset = json.load(f)
-    
-    st.success(f"✅ Dataset loaded: **{len(dataset)} e-commerce questions** ready for evaluation")
-    
-    with st.expander("👀 Preview Sample Questions"):
-        for i, item in enumerate(dataset[:5], 1):
-            st.markdown(f"**{i}. {item['question']}**")
-            if item.get('required_facts'):
-                st.caption(f"   Required facts: {', '.join(item['required_facts'])}")
-        if len(dataset) > 5:
-            st.caption(f"... and {len(dataset) - 5} more questions")
+    if st.button("▶️ Start Evaluation", use_container_width=True, type="primary"):
+        # Create a new run
+        try:
+            run = db.create_eval_run(
+                name=run_name,
+                config={"model": "gpt-4o-mini", "samples": num_samples}
+            )
+            st.success(f"✅ Created run: {run_name} (ID: {run.id})")
+        except Exception as e:
+            st.error(f"❌ Failed to create run: {str(e)}")
+            st.stop()
+        
+        # Initialize RAG pipeline
+        progress_bar = st.progress(0)
+        status_container = st.empty()
+        
+        try:
+            status_container.info("📂 Initializing RAG pipeline...")
+            rag.initialize()
+            progress_bar.progress(10)
+        except Exception as e:
+            st.error(f"❌ Failed to initialize RAG: {str(e)}")
+            st.stop()
+        
+        # Evaluate each sample
+        questions_to_eval = dataset[:num_samples]
+        results = []
+        
+        for idx, item in enumerate(questions_to_eval):
+            question = item["question"]
+            required_facts = item.get("required_facts", [])
             
-except FileNotFoundError:
-    st.error("❌ Evaluation dataset not found at `data/eval_dataset.json`")
-except Exception as e:
-    st.error(f"❌ Error loading dataset: {str(e)}")
-
-st.divider()
-
-# Documents info
-st.markdown("### 📁 Knowledge Base Documents")
-
-try:
-    import os
-    docs_path = "data/documents"
-    if os.path.exists(docs_path):
-        files = [f for f in os.listdir(docs_path) if f.endswith('.txt')]
-        st.success(f"✅ Knowledge base loaded: **{len(files)} policy documents**")
+            progress = 10 + int((idx / num_samples) * 80)
+            progress_bar.progress(progress)
+            status_container.info(f"⏳ Evaluating Q{idx+1}/{num_samples}: {question[:50]}...")
+            
+            try:
+                # Retrieve context
+                retrieved_docs = rag.retrieve(question, k=3)
+                
+                # Generate answer
+                answer_result = rag.generate_answer(question, retrieved_docs)
+                answer = answer_result["answer"]
+                context_docs = answer_result["context"]
+                sources = answer_result["sources"]
+                
+                # Evaluate
+                eval_result = evaluator.evaluate_all(
+                    question=question,
+                    answer=answer,
+                    context=context_docs,
+                    required_facts=required_facts
+                )
+                
+                # Prepare data for database
+                result_data = {
+                    "question": question,
+                    "answer": answer,
+                    "retrieved_context": [{"source": doc.metadata.get("source"), "content": doc.page_content[:200]} for doc in context_docs],
+                    "faithfulness_score": eval_result["faithfulness_score"],
+                    "relevance_score": eval_result["relevance_score"],
+                    "completeness_score": eval_result["completeness_score"],
+                    "hallucination_detected": eval_result["hallucination_detected"],
+                    "latency": 0,
+                    "tokens_used": 0
+                }
+                
+                # Save to database
+                db.add_eval_result(run.id, result_data)
+                results.append(eval_result)
+                
+            except Exception as e:
+                st.warning(f"⚠️ Failed to evaluate Q{idx+1}: {str(e)}")
+                continue
         
-        with st.expander("📄 View Document List"):
-            for file in sorted(files):
-                st.markdown(f"- {file}")
+        # Update run metrics
+        try:
+            db.update_run_metrics(run.id)
+            progress_bar.progress(100)
+            status_container.success("✅ Evaluation complete!")
+        except Exception as e:
+            st.error(f"❌ Failed to update metrics: {str(e)}")
+        
+        # Display summary
+        st.divider()
+        st.markdown("### 📊 Run Summary")
+        
+        if results:
+            metrics = calculate_aggregate_metrics(results)
+            
+            col1, col2, col3, col4 = st.columns(4)
+            with col1:
+                st.metric("Avg Faithfulness", f"{metrics['avg_faithfulness']:.3f}")
+            with col2:
+                st.metric("Avg Relevance", f"{metrics['avg_relevance']:.3f}")
+            with col3:
+                st.metric("Avg Completeness", f"{metrics['avg_completeness']:.3f}")
+            with col4:
+                st.metric("Hallucination Rate", f"{metrics['hallucination_rate']:.1f}%")
+            
+            st.success(f"✅ Successfully evaluated {len(results)} questions")
+            st.info(f"Run saved with ID: **{run.id}** - Use 'View Results' tab to see details")
+        else:
+            st.warning("⚠️ No results to display")
+
+# ============================================================================
+# TAB 2: VIEW RESULTS
+# ============================================================================
+with tab2:
+    st.markdown("### 👀 View Results")
+    st.markdown("Examine evaluation results from past runs.")
+    
+    # Get all runs
+    try:
+        all_runs = db.get_all_runs()
+    except Exception as e:
+        st.error(f"❌ Failed to load runs: {str(e)}")
+        all_runs = []
+    
+    if not all_runs:
+        st.info("💡 No runs found. Go to 'Run Evaluation' tab to create one.")
     else:
-        st.error(f"❌ Documents folder not found at `{docs_path}`")
+        # Run selector
+        run_options = {f"{run.name} (ID: {run.id}, {run.total_queries or 0} queries)" : run.id for run in all_runs}
+        selected_run_display = st.selectbox(
+            "Select Run",
+            options=run_options.keys()
+        )
+        selected_run_id = run_options[selected_run_display]
         
-except Exception as e:
-    st.error(f"❌ Error loading documents: {str(e)}")
+        # Load selected run
+        try:
+            selected_run = db.get_run_by_id(selected_run_id)
+            results = db.get_results_by_run(selected_run_id)
+        except Exception as e:
+            st.error(f"❌ Failed to load run: {str(e)}")
+            st.stop()
+        
+        if selected_run:
+            # Display run metrics
+            st.divider()
+            st.markdown("### 📊 Aggregate Metrics")
+            
+            col1, col2, col3, col4, col5 = st.columns(5)
+            with col1:
+                st.metric("Total Queries", selected_run.total_queries or 0)
+            with col2:
+                st.metric("Avg Faithfulness", f"{selected_run.avg_faithfulness or 0:.3f}")
+            with col3:
+                st.metric("Avg Relevance", f"{selected_run.avg_relevance or 0:.3f}")
+            with col4:
+                st.metric("Avg Completeness", f"{selected_run.avg_completeness or 0:.3f}")
+            with col5:
+                st.metric("Hallucination Rate", f"{selected_run.hallucination_rate or 0:.1f}%")
+            
+            st.divider()
+            
+            # Display detailed results
+            if results:
+                st.markdown("### 📝 Detailed Results")
+                
+                for i, result in enumerate(results, 1):
+                    with st.expander(f"Q{i}: {result.question[:70]}...", expanded=False):
+                        col1, col2 = st.columns(2)
+                        
+                        with col1:
+                            st.markdown("**Scores:**")
+                            st.metric("Faithfulness", f"{result.faithfulness_score or 0:.3f}")
+                            st.metric("Relevance", f"{result.relevance_score or 0:.3f}")
+                            st.metric("Completeness", f"{result.completeness_score or 0:.3f}")
+                            st.metric("Hallucination Detected", "Yes" if result.hallucination_detected else "No")
+                        
+                        with col2:
+                            st.markdown("**Content:**")
+                            st.markdown(f"**Q:** {result.question}")
+                            st.markdown(f"**A:** {result.answer[:300]}...")
+                            if result.retrieved_context:
+                                st.caption(f"**Sources:** {', '.join([str(c) for c in result.retrieved_context][:2])}")
+            else:
+                st.info("No detailed results available for this run.")
+
+# ============================================================================
+# TAB 3: COMPARE RUNS
+# ============================================================================
+with tab3:
+    st.markdown("### 🔄 Compare Runs")
+    st.markdown("Compare metrics between two evaluation runs to detect regressions.")
+    
+    try:
+        all_runs = db.get_all_runs()
+    except Exception as e:
+        st.error(f"❌ Failed to load runs: {str(e)}")
+        all_runs = []
+    
+    if len(all_runs) < 2:
+        st.info("💡 At least 2 runs needed for comparison. Create more runs in 'Run Evaluation' tab.")
+    else:
+        run_options = {f"{run.name} (ID: {run.id})" : run for run in all_runs}
+        
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            run1_display = st.selectbox("Baseline Run", options=run_options.keys(), key="run1")
+            run1 = run_options[run1_display]
+        
+        with col2:
+            run2_display = st.selectbox("Comparison Run", options=run_options.keys(), key="run2")
+            run2 = run_options[run2_display]
+        
+        if run1.id != run2.id:
+            st.divider()
+            st.markdown("### 📊 Comparison Results")
+            
+            # Prepare metrics dictionaries
+            run1_metrics = {
+                "avg_faithfulness": run1.avg_faithfulness or 0,
+                "avg_relevance": run1.avg_relevance or 0,
+                "avg_completeness": run1.avg_completeness or 0,
+                "hallucination_rate": run1.hallucination_rate or 0
+            }
+            
+            run2_metrics = {
+                "avg_faithfulness": run2.avg_faithfulness or 0,
+                "avg_relevance": run2.avg_relevance or 0,
+                "avg_completeness": run2.avg_completeness or 0,
+                "hallucination_rate": run2.hallucination_rate or 0
+            }
+            
+            # Calculate deltas
+            deltas = compare_runs(run1_metrics, run2_metrics)
+            
+            # Display comparison
+            col1, col2, col3, col4 = st.columns(4)
+            
+            with col1:
+                st.markdown("**Faithfulness**")
+                st.write(f"Baseline: {run1_metrics['avg_faithfulness']:.3f}")
+                st.write(f"Current: {run2_metrics['avg_faithfulness']:.3f}")
+                delta_val = deltas['faithfulness_delta']
+                col = "green" if delta_val >= 0 else "red"
+                st.markdown(f":<span style='color:{col}'>{delta_val:+.3f}</span>", unsafe_allow_html=True)
+            
+            with col2:
+                st.markdown("**Relevance**")
+                st.write(f"Baseline: {run1_metrics['avg_relevance']:.3f}")
+                st.write(f"Current: {run2_metrics['avg_relevance']:.3f}")
+                delta_val = deltas['relevance_delta']
+                col = "green" if delta_val >= 0 else "red"
+                st.markdown(f":<span style='color:{col}'>{delta_val:+.3f}</span>", unsafe_allow_html=True)
+            
+            with col3:
+                st.markdown("**Completeness**")
+                st.write(f"Baseline: {run1_metrics['avg_completeness']:.3f}")
+                st.write(f"Current: {run2_metrics['avg_completeness']:.3f}")
+                delta_val = deltas['completeness_delta']
+                col = "green" if delta_val >= 0 else "red"
+                st.markdown(f":<span style='color:{col}'>{delta_val:+.3f}</span>", unsafe_allow_html=True)
+            
+            with col4:
+                st.markdown("**Hallucination Rate**")
+                st.write(f"Baseline: {run1_metrics['hallucination_rate']:.1f}%")
+                st.write(f"Current: {run2_metrics['hallucination_rate']:.1f}%")
+                delta_val = deltas['hallucination_rate_delta']
+                col = "green" if delta_val <= 0 else "red"
+                st.markdown(f":<span style='color:{col}'>{delta_val:+.1f}%</span>", unsafe_allow_html=True)
+        else:
+            st.warning("⚠️ Please select two different runs to compare.")
